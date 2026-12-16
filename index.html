@@ -7,7 +7,7 @@
     <meta name="claude:search" content="聖誕主題的一年級數學遊戲，練習10以內的加法與減法。學生看圖、畫圈、算橫式，有全班小白板與個人闖關兩種模式，可在手機、平板與電腦上操作。">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Huninn&display=swap" rel="stylesheet">
 
     <style>
         /* ==========================================================================
@@ -2344,10 +2344,11 @@
             .aligned-workbench > :nth-child(15) { grid-column: 1 / -1; grid-row: 4; width: 62%; min-width: 150px; }
             .aligned-answer-card::before { content: "＝ "; opacity: 0.55; margin-right: 6px; }
 
-            .add-five-grid { gap: 3px; padding: 4px; grid-auto-rows: 34px; min-height: 76px; }
-            .item-cell { max-width: none; }
-            .item-cell svg.item-svg { width: 24px; height: 24px; }
-            .circle-cell { width: 30px; height: 30px; font-size: 0.8rem; }
+            /* 格子依左右區域寬度自動縮放，五個一排一定放得進虛線框、不會頂到區域邊框 */
+            .add-five-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 4px 3px; grid-auto-rows: 32px; min-height: 76px; }
+            .item-cell { max-width: none; width: 100%; min-width: 0; padding: 0; }
+            .item-cell svg.item-svg { width: min(24px, 78%); height: auto; aspect-ratio: 1 / 1; }
+            .circle-cell { width: 100%; max-width: 30px; height: auto; aspect-ratio: 1 / 1; font-size: 0.8rem; }
             .plus-badge-top { width: 24px; height: 24px; font-size: 1.15rem; }
 
             .stage-row-card { flex-wrap: wrap; }
@@ -2401,8 +2402,8 @@
            ========================================================================== */
         :root {
             --bg-cream: #F7EFDC;
-            --sage-main: #3E7F52; --sage-light: #A9CDB1; --sage-bg: #E8F1E3; --sage-dark: #28583A;
-            --rose-main: #B5533C; --rose-light: #EBBBAA; --rose-bg: #FBEBE3; --rose-dark: #86382A;
+            --sage-main: #5A8A6C; --sage-light: #B9D3C0; --sage-bg: #EBF3EA; --sage-dark: #3F654D;
+            --rose-main: #B4675B; --rose-light: #E9C6BD; --rose-bg: #FBEEE9; --rose-dark: #8A4A41;
             --gold-star: #F2C46D; --gold-bg: #FCF2D8; --gold-dark: #8A5A12;
             --ink-pine: #4A3328; --ink-muted: #8A7566; --border-warm: #E6D8BC;
         }
@@ -2415,10 +2416,448 @@
         #btnReplaySlash { background: #FCE6C6; border-color: #EDB46C; color: #85500F; box-shadow: 0 2px 0 #EDB46C; }
         #btnShowBoards { background: #E1EDF1; border-color: #9DBFCC; color: #35606F; box-shadow: 0 3.5px 0 #9DBFCC; }
         #btnRevealAns, #btnModalHome { background: #FCE9B8; border-color: #F2C46D; color: #7A4F0C; box-shadow: 0 3.5px 0 #F2C46D; }
-        #btnNextQuestionWB, #btnNextQuestionSolo, #btnPlayAgain { background: #3E7F52; border-color: #28583A; color: #FFFFFF; box-shadow: 0 3.5px 0 #28583A; }
+        #btnNextQuestionWB, #btnNextQuestionSolo, #btnPlayAgain { background: #5A8A6C; border-color: #3F654D; color: #FFFFFF; box-shadow: 0 3.5px 0 #3F654D; }
         .stage-tab[data-stage="2"].active { background-color: #F2C46D; border-color: #D9A33F; color: #4A3328; box-shadow: 0 2.5px 0 #D9A33F; }
         .stage-tab[data-stage="3"].active { background-color: #8DB4C8; border-color: #5F8DA6; color: #2C4655; box-shadow: 0 2.5px 0 #5F8DA6; }
         .circle-cell.counted { background-color: #F2C46D !important; border-color: #D9A33F !important; color: #4A3328 !important; }
+
+        /* ==========================================================================
+           13. 課堂使用調整
+           - 第一關題目字放大；第二、三關不顯示題目文字
+           - 左側聖誕老公公提醒區字體放大一倍
+           - 結束視窗加入「挑戰別的關卡」提醒
+           ========================================================================== */
+        .task-header { flex-wrap: wrap; }
+        .header-tools { margin-left: auto; }
+        .task-instruction.stage1-big {
+            font-size: clamp(1.88rem, min(3.4vw, 5.2vh), 2.44rem);
+            line-height: 1.35;
+        }
+
+        @media (max-width: 860px) { .task-instruction.stage1-big { font-size: clamp(1.4rem, 4.6vw, 2.4rem); } }
+        @media (max-width: 600px) { .task-instruction.stage1-big { font-size: 1.4rem; } }
+        @media (max-height: 520px) and (min-width: 601px) { .task-instruction.stage1-big { font-size: 1.5rem; } }
+
+        /* ------ 聖誕老公公加油區：不放文字，改用大一點的動作表示鼓勵 ------ */
+        .whiteboard-badge { display: none; }
+        .santa-panel .speech-bubble {
+            display: block;
+            flex: none;
+            width: 100%;
+            text-align: center;
+            font-size: 1.6rem;
+            font-weight: 900;
+            line-height: 1.3;
+            padding: 6px 8px;
+            margin-top: 6px;
+        }
+        .santa-panel { justify-content: center; padding: 8px 6px; }
+        .santa-svg-box {
+            width: 100%;
+            height: auto;
+            max-height: 100%;
+            aspect-ratio: 252 / 372;
+            margin-top: 0;
+        }
+        @media (max-width: 860px) {
+            .santa-panel .speech-bubble { font-size: 1.35rem; width: auto; flex: 1; margin-top: 0; }
+            .santa-panel { flex-direction: row; padding: 4px; }
+            .santa-svg-box { width: 96px; height: 140px; aspect-ratio: auto; }
+        }
+        @media (max-height: 520px) and (min-width: 601px) {
+            .santa-svg-box { width: 100px; height: 146px; aspect-ratio: auto; }
+        }
+
+        #sArmL { transform-origin: 40px 236px; animation: sSwayL 3.4s ease-in-out infinite; }
+        #sArmR { transform-origin: 168px 236px; animation: sSwayR 3.4s ease-in-out infinite; }
+        #sRibbonL { transform-origin: 24px 296px; }
+        #sRibbonR { transform-origin: 184px 296px; }
+        .s-ribbon, #sGiftPop, .s-spark { opacity: 0; }
+        #sGiftPop { transform-origin: 204px 196px; }
+        .s-spark { transform-box: fill-box; transform-origin: center; }
+        .s-eye { transform-box: fill-box; transform-origin: center; animation: sBlink 4.6s infinite; }
+
+        @keyframes sSwayL { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(5deg); } }
+        @keyframes sSwayR { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-5deg); } }
+        @keyframes sBlink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
+        @keyframes sBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+        /* 動作一：兩手高舉彩帶揮舞加油 */
+        @keyframes sRaiseL {
+            0% { transform: rotate(0); } 16% { transform: rotate(142deg); } 30% { transform: rotate(128deg); }
+            44% { transform: rotate(146deg); } 58% { transform: rotate(128deg); } 72% { transform: rotate(146deg); }
+            88% { transform: rotate(138deg); } 100% { transform: rotate(0); }
+        }
+        @keyframes sRaiseR {
+            0% { transform: rotate(0); } 16% { transform: rotate(-142deg); } 30% { transform: rotate(-128deg); }
+            44% { transform: rotate(-146deg); } 58% { transform: rotate(-128deg); } 72% { transform: rotate(-146deg); }
+            88% { transform: rotate(-138deg); } 100% { transform: rotate(0); }
+        }
+        @keyframes sRibbonWave {
+            0%, 12% { opacity: 0; transform: rotate(0); } 20% { opacity: 1; transform: rotate(0); }
+            32% { transform: rotate(12deg); } 44% { transform: rotate(-12deg); } 56% { transform: rotate(12deg); }
+            68% { transform: rotate(-12deg); } 80% { opacity: 1; transform: rotate(8deg); } 92%, 100% { opacity: 0; transform: rotate(0); }
+        }
+        @keyframes sTwinkle {
+            0% { opacity: 0; transform: scale(0.2) rotate(0); } 40% { opacity: 1; transform: scale(1.25) rotate(40deg); }
+            100% { opacity: 0; transform: scale(0.4) rotate(90deg); }
+        }
+        .santa-svg-box.cheer { animation: sBounce 0.6s ease-in-out 4; }
+        .santa-svg-box.cheer[data-act="ribbon"] #sArmL { animation: sRaiseL 2.4s ease-in-out both; }
+        .santa-svg-box.cheer[data-act="ribbon"] #sArmR { animation: sRaiseR 2.4s ease-in-out both; }
+        .santa-svg-box.cheer[data-act="ribbon"] .s-ribbon { animation: sRibbonWave 2.4s ease-in-out both; }
+        .santa-svg-box.cheer .s-spark { animation: sTwinkle 1.2s ease-out 2; }
+
+        /* 動作二：從大禮物袋掏出禮物，高高舉起 */
+        @keyframes sSackArm {
+            0% { transform: rotate(0); } 18% { transform: rotate(-8deg); } 38% { transform: rotate(-8deg); }
+            54% { transform: rotate(-142deg); } 63% { transform: rotate(-132deg); } 72% { transform: rotate(-146deg); }
+            84% { transform: rotate(-140deg); } 100% { transform: rotate(0); }
+        }
+        @keyframes sWaveL {
+            0%, 20% { transform: rotate(0); } 34% { transform: rotate(142deg); } 44% { transform: rotate(126deg); }
+            54% { transform: rotate(146deg); } 64% { transform: rotate(126deg); } 74% { transform: rotate(146deg); }
+            88% { transform: rotate(138deg); } 100% { transform: rotate(0); }
+        }
+        @keyframes sGiftUp {
+            0%, 10% { opacity: 0; transform: translate(0, 10px) scale(0.6); }
+            24% { opacity: 1; transform: translate(0, -22px) scale(0.95); }
+            38% { opacity: 1; transform: translate(0, -46px) scale(1) rotate(-6deg); }
+            54% { opacity: 1; transform: translate(14px, -139px) scale(1.3) rotate(0); }
+            63% { transform: translate(14px, -139px) scale(1.3) rotate(-9deg); }
+            72% { transform: translate(14px, -139px) scale(1.3) rotate(9deg); }
+            84% { opacity: 1; transform: translate(14px, -139px) scale(1.3) rotate(0); }
+            100% { opacity: 0; transform: translate(14px, -158px) scale(1.3); }
+        }
+        .santa-svg-box.cheer[data-act="sack"] #sArmR { animation: sSackArm 2.6s ease-in-out both; }
+        .santa-svg-box.cheer[data-act="sack"] #sArmL { animation: sWaveL 2.6s ease-in-out both; }
+        .santa-svg-box.cheer[data-act="sack"] #sGiftPop { animation: sGiftUp 2.6s ease-in-out both; }
+
+        /* 首頁歡迎卡只留標題，拿掉下方說明文字 */
+        .lobby-sub-heading { display: none; }
+
+        /* 加法第一、二關：去掉左右兩區之間的「＋」記號與中間虛線（下方算式的「＋」保留） */
+        .plus-badge-top { display: none; }
+        .divider-column::before { display: none; }
+
+        #modalTextZhuyin { display: none; } /* 結束視窗上方的祝賀說明文字也取消 */
+        .modal-stage-hint { display: none; } /* 結束視窗不再顯示「你剛完成第一關…」這段文字，保留「挑戰別的關卡」按鈕 */
+        .modal-stage-hint {
+            background-color: #EBF3EA;
+            border: 2px dashed #5A8A6C;
+            border-radius: 14px;
+            padding: 8px 12px;
+            margin: -6px 0 16px;
+            font-size: 1.12rem;
+            font-weight: 800;
+            line-height: 1.7;
+            color: #3F654D;
+        }
+        .btn-pick-stage { background: #E1EDF1; border-color: #9DBFCC; color: #35606F; box-shadow: 0 3.5px 0 #9DBFCC; }
+        #btnPickStage { background: #E1EDF1; border-color: #9DBFCC; color: #35606F; box-shadow: 0 3.5px 0 #9DBFCC; }
+
+        @keyframes tabNudge {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(242, 196, 109, 0); }
+            50% { transform: scale(1.06); box-shadow: 0 0 0 8px rgba(242, 196, 109, 0.75); }
+        }
+        .stage-tab.nudge { animation: tabNudge 0.9s ease-in-out 5; border-color: var(--gold-star); }
+
+        /* ==========================================================================
+           主畫面新風格：暗紅底＋奶油色圓角卡片＋手繪感粗圓字（參考 à la sha 聖誕海報）
+           只改視覺，不動版面結構與功能
+           ========================================================================== */
+        #lobbyScreen {
+            --p-red-bg: #97433A;
+            --p-cream: #FFF4CF;
+            --p-cream-deep: #FBE7A6;
+            --p-line: #A8453B;
+            --p-red: #C0463C;
+            --p-olive: #7A8A3E;
+            --p-olive-dark: #5E6D2B;
+            --p-ink: #3A3A3A;
+            font-family: "Huninn", "BiauKai", "DFKai-SB", "標楷體", "Noto Sans TC", sans-serif;
+            background-color: var(--p-red-bg);
+            border-radius: 28px;
+            margin: 0 10px 8px;
+            width: calc(100% - 20px);
+            padding: 10px 18px 14px;
+            box-shadow: 0 6px 0 #6F2E27, 0 10px 18px rgba(111, 46, 39, 0.25);
+            position: relative;
+        }
+        #lobbyScreen.hidden { display: none; }
+
+        .lobby-kicker {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            color: var(--p-cream); font-weight: 700;
+            font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+            letter-spacing: 0.12em; line-height: 1; flex-shrink: 0;
+            text-transform: lowercase; opacity: 0.95;
+        }
+        .lobby-kicker b { color: #F2C94C; font-size: 1.1em; }
+
+        /* 奶油色大卡片（上方有圓弧小頂，內縮細紅線） */
+        #lobbyScreen .lobby-hero-card {
+            background-color: var(--p-cream);
+            border: none;
+            border-radius: 26px;
+            box-shadow: inset 0 0 0 5px var(--p-cream), inset 0 0 0 7.5px var(--p-line);
+            padding: 14px 22px;
+            position: relative;
+            margin-top: 12px;
+        }
+        #lobbyScreen .lobby-hero-card::before {
+            content: ""; position: absolute; left: 50%; top: -12px; transform: translateX(-50%);
+            width: 44%; height: 26px; background: var(--p-cream);
+            border-radius: 26px 26px 0 0; z-index: -1;
+        }
+        #lobbyScreen .lobby-main-heading {
+            color: var(--p-ink);
+            font-weight: 900;
+            letter-spacing: 0.03em;
+            text-shadow: 2px 2px 0 var(--p-cream-deep);
+        }
+        .lobby-cane {
+            position: absolute; right: 18px; top: 50%; transform: translateY(-50%) rotate(14deg);
+            height: 78%; max-height: 92px; width: auto; pointer-events: none;
+        }
+        .lobby-star {
+            position: absolute; left: 14px; top: -14px; width: 30px; height: 30px;
+            transform: rotate(-12deg); pointer-events: none;
+        }
+
+        /* 聖誕老公公換成海報配色 */
+        #lobbyScreen .lobby-santa-wrap [fill="#C97A6B"] { fill: var(--p-red); }
+        #lobbyScreen .lobby-santa-wrap [stroke="#C97A6B"] { stroke: var(--p-red); }
+        #lobbyScreen .lobby-santa-wrap [stroke="#9F5244"] { stroke: var(--p-ink); }
+        #lobbyScreen .lobby-santa-wrap [stroke="#E6DEC8"], #lobbyScreen .lobby-santa-wrap [stroke="#E6C3B0"] { stroke: var(--p-ink); }
+
+        /* 兩張任務卡：奶油底＋細紅線，橄欖綠＝加法、聖誕紅＝減法 */
+        #lobbyScreen .portal-card {
+            border: none;
+            background-color: var(--p-cream);
+            border-radius: 26px;
+        }
+        #lobbyScreen .portal-card.add-portal {
+            box-shadow: inset 0 0 0 5px var(--p-cream), inset 0 0 0 7.5px var(--p-line), 0 6px 0 #6F2E27;
+        }
+        #lobbyScreen .portal-card.sub-portal {
+            box-shadow: inset 0 0 0 5px var(--p-cream), inset 0 0 0 7.5px var(--p-line), 0 6px 0 #6F2E27;
+        }
+        #lobbyScreen .portal-card.add-portal:active,
+        #lobbyScreen .portal-card.sub-portal:active {
+            box-shadow: inset 0 0 0 5px var(--p-cream), inset 0 0 0 7.5px var(--p-line), 0 2px 0 #6F2E27;
+        }
+        #lobbyScreen .add-portal .portal-icon-circle { background-color: var(--p-olive); border: 3px solid var(--p-ink); }
+        #lobbyScreen .sub-portal .portal-icon-circle { background-color: var(--p-red); border: 3px solid var(--p-ink); }
+        #lobbyScreen .portal-icon-circle { color: var(--p-cream); font-family: "Huninn", "Noto Sans TC", sans-serif; }
+        #lobbyScreen .add-portal .portal-title { color: var(--p-olive); }
+        #lobbyScreen .sub-portal .portal-title { color: var(--p-red); }
+        #lobbyScreen .portal-title { letter-spacing: 0.04em; }
+        #lobbyScreen .portal-desc {
+            background-color: rgba(168, 69, 59, 0.09);
+            color: var(--p-ink);
+            border-radius: 16px;
+        }
+        #lobbyScreen .portal-enter-pill { color: var(--p-cream); border-radius: 18px; }
+        #lobbyScreen .add-portal .portal-enter-pill { background-color: var(--p-olive); border: 2.5px solid var(--p-ink); }
+        #lobbyScreen .sub-portal .portal-enter-pill { background-color: var(--p-red); border: 2.5px solid var(--p-ink); }
+
+        /* 教學模式列 */
+        #lobbyScreen .lobby-mode-bar {
+            background-color: var(--p-cream);
+            border: none;
+            border-radius: 20px;
+            box-shadow: inset 0 0 0 4px var(--p-cream), inset 0 0 0 6px var(--p-line);
+        }
+        #lobbyScreen .lobby-mode-label { color: var(--p-ink); }
+        #lobbyScreen .mode-choice-pill {
+            background-color: #FFFBEA; border: 2px solid #D9C98F; color: #7A6A3A;
+            font-family: inherit;
+        }
+        #lobbyScreen #lobbyModeWB.selected,
+        #lobbyScreen #lobbyModeSolo.selected {
+            background-color: var(--p-olive); border-color: var(--p-ink); color: var(--p-cream);
+            box-shadow: 0 2.5px 0 var(--p-ink);
+        }
+
+        @media (max-width: 860px), (max-height: 520px) {
+            #lobbyScreen { padding: 8px 12px 12px; border-radius: 22px; }
+            .lobby-cane { height: 60%; right: 10px; }
+            .lobby-star { width: 24px; height: 24px; left: 8px; top: -12px; }
+        }
+
+        /* ==========================================================================
+           內頁新風格（加法／減法 三關練習＋結束視窗）：與主畫面一致
+           暗紅底＋奶油色卡片＋細紅線框＋橄欖綠／聖誕紅配色
+           ========================================================================== */
+        :root {
+            --card-white: #FFF4CF;
+            --sage-main: #7A8A3E; --sage-light: #B5C27A; --sage-bg: #F0F2D9; --sage-dark: #5E6D2B;
+            --rose-main: #C0463C; --rose-light: #E3A097; --rose-bg: #FBE3DD; --rose-dark: #8E3B33;
+            --gold-star: #E6B03E; --gold-bg: #FFF0B8; --gold-dark: #8A5E10;
+            --ink-pine: #3A3A3A; --ink-muted: #6E5F55; --border-warm: #D9C98F;
+            --p-red-bg: #97433A; --p-cream: #FFF4CF; --p-line: #A8453B; --p-ink: #3A3A3A;
+        }
+        html, body {
+            background-color: #97433A;
+            font-family: "Huninn", "BiauKai", "DFKai-SB", "標楷體", "Noto Sans TC", sans-serif;
+        }
+        button, input { font-family: inherit; }
+
+        /* 主畫面與內頁共用同一片暗紅底：拿掉主畫面外層紅色面板 */
+        #lobbyScreen { background: transparent; box-shadow: none; margin: 0; width: 100%; border-radius: 0; }
+
+        /* 頂部導覽列 */
+        .brand-title { color: var(--p-cream); }
+        .grade-pill { background: var(--p-cream); color: var(--rose-main); box-shadow: 0 2px 0 #6F2E27; font-family: inherit; }
+        .teaching-mode-card { background-color: var(--p-cream); border: 2px solid var(--p-ink); box-shadow: 0 2.5px 0 #6F2E27; }
+        .teaching-mode-caption { color: var(--p-ink); }
+        .pill-btn, #topHomeBtn, #soundToggleBtn, #soundToggleBtn.muted {
+            background: var(--p-cream); border: 2px solid var(--p-ink); color: var(--p-ink);
+            box-shadow: 0 2.5px 0 #6F2E27;
+        }
+        #soundToggleBtn.muted { opacity: .8; }
+        .seg-btn { color: var(--ink-muted); }
+        #segWBBtn.active, #segSoloBtn.active {
+            background: var(--p-cream); color: var(--p-ink); border: 2px solid var(--p-ink); box-shadow: 0 2px 0 #6F2E27;
+        }
+        .op-mode-badge.add-badge { background: var(--p-cream); border: 2.5px solid var(--sage-dark); color: var(--sage-dark); }
+        .op-mode-badge.sub-badge { background: var(--p-cream); border: 2.5px solid var(--rose-main); color: var(--rose-main); }
+
+        /* 主要卡片：奶油底＋內縮細紅線 */
+        .stage-row-card, .sleigh-progress-box, .range-group-card {
+            background-color: var(--p-cream); border: none; border-radius: 18px;
+            box-shadow: inset 0 0 0 3px var(--p-cream), inset 0 0 0 4.5px var(--p-line), 0 3px 0 #6F2E27;
+        }
+        .santa-panel, .math-workspace {
+            background-color: var(--p-cream); border: none; border-radius: 26px;
+            box-shadow: inset 0 0 0 5px var(--p-cream), inset 0 0 0 7.5px var(--p-line), 0 5px 0 #6F2E27;
+        }
+        .group-label-badge { background: var(--p-red-bg); border: 2px solid var(--p-ink); color: var(--p-cream); }
+
+        /* 三關分頁 */
+        .stage-tab { background: #FFFBEA; border: 2px solid #D9C98F; color: var(--ink-muted); box-shadow: 0 2.5px 0 #D9C98F; }
+        .practice-screen.theme-add .stage-tab[data-stage="1"].active,
+        .practice-screen.theme-sub .stage-tab[data-stage="1"].active {
+            color: var(--p-cream); border-color: var(--p-ink); box-shadow: 0 2.5px 0 var(--p-ink);
+        }
+        .practice-screen.theme-add .stage-tab[data-stage="1"].active { background-color: var(--sage-main); }
+        .practice-screen.theme-sub .stage-tab[data-stage="1"].active { background-color: var(--rose-main); }
+        .stage-tab[data-stage="2"].active { background-color: #E6B03E; border-color: var(--p-ink); color: var(--p-ink); box-shadow: 0 2.5px 0 var(--p-ink); }
+        .stage-tab[data-stage="3"].active { background-color: var(--p-line); border-color: var(--p-ink); color: var(--p-cream); box-shadow: 0 2.5px 0 var(--p-ink); }
+
+        /* 雪橇進度軌道、數字範圍 */
+        .track-label { color: var(--p-ink); }
+        .track-rail { background: #FFFBEA; border-color: #D9C98F; }
+        .track-rail::before { border-top-color: rgba(168, 69, 59, .45); }
+        .ornament-dot { background: #E8DCAE; border-color: #FFFBEA; }
+        .range-chip { background: #FFFBEA; border: 2px solid #D9C98F; color: var(--ink-muted); }
+        .range-chip.active, .range-chip[data-range="6to10"].active, .range-chip[data-range="5"].active, .range-chip[data-range="10"].active {
+            background: var(--sage-main); border-color: var(--p-ink); color: var(--p-cream);
+        }
+
+        /* 左側聖誕老公公面板 */
+        .santa-svg-box [fill="#C97A6B"] { fill: var(--rose-main); }
+        .santa-svg-box [stroke="#C97A6B"] { stroke: var(--rose-main); }
+        .speech-bubble { background: #FFFBEA; border: 2.5px solid var(--p-ink); color: var(--p-ink); border-radius: 18px; }
+        .whiteboard-badge { background: var(--gold-bg); border: 2px dashed var(--p-line); color: var(--p-ink); }
+
+        /* 題目區 */
+        .task-instruction { color: var(--p-ink); }
+        .helper-chip-btn, #btnHelperAction, #btnReplaySlash {
+            background: #FFFBEA; border: 2px solid var(--p-ink); color: var(--p-ink); box-shadow: 0 2px 0 var(--p-line);
+        }
+        .zone-panel.left-zone { background-color: var(--sage-bg); border: 2.5px solid var(--sage-dark); }
+        .zone-panel.right-zone { background-color: var(--rose-bg); border: 2.5px solid var(--rose-main); }
+        .left-zone .zone-header-badge { background: var(--p-cream); border: 2px solid var(--sage-dark); }
+        .right-zone .zone-header-badge { background: var(--p-cream); border: 2px solid var(--rose-main); }
+        .circle-cell.counted { background-color: var(--gold-star) !important; border-color: var(--p-ink) !important; color: var(--p-ink) !important; }
+
+        /* 底部操作按鈕：橄欖綠／聖誕紅／奶油黃，深色描邊 */
+        .big-cta-btn { border-radius: 18px; }
+        #btnShowBoards, #btnRevealAns, #btnModalHome, .btn-cheer-wb {
+            background: var(--gold-bg); border: 2.5px solid var(--p-ink); color: var(--p-ink); box-shadow: 0 3.5px 0 var(--p-ink);
+        }
+        .btn-reveal { background: var(--rose-main); border: 2.5px solid var(--p-ink); color: var(--p-cream); box-shadow: 0 3.5px 0 var(--p-ink); }
+        #btnNextQuestionWB, #btnNextQuestionSolo, #btnPlayAgain, .btn-next-q {
+            background: var(--sage-main); border: 2.5px solid var(--p-ink); color: var(--p-cream); box-shadow: 0 3.5px 0 var(--p-ink);
+        }
+        .num-choice-btn { background: #FFFBEA; border: 2.5px solid var(--p-ink); box-shadow: 0 3.5px 0 var(--p-line); font-family: inherit; }
+        .num-choice-btn.correct { background: var(--sage-main); border-color: var(--p-ink); color: var(--p-cream); box-shadow: 0 3.5px 0 var(--p-ink); }
+        .num-choice-btn.wrong { border-color: var(--rose-main); box-shadow: 0 2px 0 var(--rose-main); }
+        .status-pill { color: var(--p-ink); }
+        .minus-trigger-btn { border: 2.5px solid var(--p-ink); }
+
+        /* 結束視窗 */
+        .modal-box {
+            background-color: var(--p-cream); border: none; border-radius: 30px;
+            box-shadow: inset 0 0 0 6px var(--p-cream), inset 0 0 0 8.5px var(--p-line), 0 16px 40px rgba(0, 0, 0, .3);
+            padding: 30px 26px;
+        }
+        .modal-title { color: var(--rose-main); }
+        .modal-text { color: var(--p-ink); }
+
+        /* 主畫面老公公：改用內頁同款「可愛微胖」造型 */
+        .lobby-santa-wrap { width: clamp(78px, 12vh, 120px); height: clamp(78px, 12vh, 120px); margin: -6px 0; }
+
+        /* 內頁老公公：縮小一點點，並讓手臂／彩帶／帽子動作不被框線切到 */
+        .santa-panel { overflow: visible; }
+        .santa-svg-box { width: 84%; margin-left: auto; margin-right: auto; overflow: visible; }
+        .santa-svg-box svg { overflow: visible; }
+        @media (max-width: 860px) {
+            .santa-svg-box { width: 84px; height: 122px; margin: 0 6px; }
+        }
+        @media (max-height: 520px) and (min-width: 601px) {
+            .santa-svg-box { width: 88px; height: 128px; }
+        }
+
+        /* 老公公再縮小一點，氣泡文字不再斷成孤字 */
+        .santa-svg-box { width: 70%; }
+        .santa-panel .speech-bubble { font-size: clamp(1.1rem, 1.9vh, 1.4rem); padding: 6px 6px; text-wrap: balance; word-break: keep-all; }
+        @media (max-width: 860px) {
+            .santa-svg-box { width: 72px; height: 105px; margin: 0 8px; }
+        }
+
+        /* 老公公說的話：拿掉外框，只留文字 */
+        .santa-panel .speech-bubble { background: transparent; border: none; box-shadow: none; border-radius: 0; }
+        .santa-panel .speech-bubble::before, .santa-panel .speech-bubble::after { display: none; }
+
+        /* 題目文字往下一點點，不貼著上方框線 */
+        .math-workspace .task-header { padding-top: 12px; }
+        @media (max-height: 760px) {
+            .math-workspace .task-header { padding-top: 10px; padding-bottom: 2px; }
+            .math-workspace { gap: 4px; }
+        }
+        @media (max-height: 640px) {
+            .math-workspace .task-header { padding-top: 6px; padding-bottom: 0; }
+            .math-workspace { gap: 2px; padding-top: 4px; padding-bottom: 4px; }
+            .visual-arena { gap: 3px; }
+            .zone-panel { padding-top: 3px; padding-bottom: 3px; }
+        }
+        @media (max-height: 700px) {
+            .combined-ten-frame-box { padding: 2px 10px; }
+            .combined-ten-grid { grid-template-columns: repeat(5, 23px); grid-auto-rows: 23px; gap: 2px; padding: 2px 5px; }
+            .combined-cell { width: 23px; height: 23px; font-size: 0.7rem; }
+        }
+        @media (max-height: 560px) { .math-workspace .task-header { padding-top: 2px; } }
+
+        /* 「幫我數一數」按鈕：靠右貼著題目最後一行，不再自己佔一整列 */
+        @media (min-width: 601px) {
+            .math-workspace .task-header { display: flow-root; }
+            .math-workspace .task-header .task-instruction { display: inline; }
+            .math-workspace .task-header .header-tools { float: right; margin-left: 10px; margin-top: 2px; }
+        }
+
+        /* 結束視窗的老公公：換成與主畫面、內頁一致的可愛微胖造型 */
+        .modal-santa-row { display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+        .modal-santa-svg { width: 86px; height: 104px; overflow: hidden; display: block; }
+        .modal-santa-row { margin-bottom: 6px; }
+        .modal-tree { font-size: 3rem; line-height: 1; }
+
+        #btnPickStage { background: #FFFBEA; border: 2.5px solid var(--p-ink); color: var(--p-ink); box-shadow: 0 3.5px 0 var(--p-line); }
+
+        /* 加數是 0 時，空的格子顯示提示文字 */
+        .zero-empty-note { flex: 1 0 100%; width: 100%; box-sizing: border-box; padding: 4px 2px; word-break: keep-all; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; min-height: 36px; font-weight: 900; color: var(--gold-dark); opacity: .85; text-align: center; }
     </style>
 </head>
 <body>
@@ -2474,24 +2913,26 @@
          畫面一：主畫面（聖誕大廳入口選單 - 手機/平板/桌機一屏無捲軸）
          ========================================================================== -->
     <section class="lobby-screen" id="lobbyScreen" aria-label="聖誕大廳主畫面">
+        <div class="lobby-kicker" aria-hidden="true"><span>m e r r y</span><b>✦</b><span>c h r i s t m a s</span></div>
         <div class="lobby-hero-card">
+            <svg class="lobby-star" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 15 L38 16 L28 25 L31 37 L20 30 L9 37 L12 25 L2 16 L15 15 Z" fill="#F2C94C" stroke="#3A3A3A" stroke-width="2.5" stroke-linejoin="round"/></svg><svg class="lobby-cane" viewBox="0 0 60 100" aria-hidden="true"><path d="M18 96 V34 C18 6 52 6 52 34" fill="none" stroke="#FFF4CF" stroke-width="15" stroke-linecap="round"/><path d="M18 96 V34 C18 6 52 6 52 34" fill="none" stroke="#C0463C" stroke-width="15" stroke-linecap="round" stroke-dasharray="9 11"/><path d="M18 96 V34 C18 6 52 6 52 34" fill="none" stroke="#3A3A3A" stroke-width="2" stroke-linecap="round" opacity=".0"/></svg>
             <div class="lobby-santa-wrap">
-                <svg viewBox="0 0 200 200" width="100%" height="100%">
-                    <path d="M55 62 C55 25 145 20 158 58 L172 78" fill="none" stroke="#C97A6B" stroke-width="22" stroke-linecap="round"/>
-                    <circle cx="174" cy="80" r="13" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="2"/>
-                    <circle cx="100" cy="95" r="44" fill="#FDE2D2" stroke="#E6C3B0" stroke-width="3"/>
-                    <rect x="48" y="54" width="104" height="22" rx="11" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="2.5"/>
-                    <circle cx="84" cy="92" r="5" fill="#2C3A35"/>
-                    <circle cx="82" cy="90" r="1.8" fill="#FFFFFF"/>
-                    <circle cx="116" cy="92" r="5" fill="#2C3A35"/>
-                    <circle cx="114" cy="90" r="1.8" fill="#FFFFFF"/>
-                    <ellipse cx="73" cy="103" rx="8" ry="5" fill="#F2A6A6" opacity="0.65"/>
-                    <ellipse cx="127" cy="103" rx="8" ry="5" fill="#F2A6A6" opacity="0.65"/>
-                    <circle cx="100" cy="102" r="8" fill="#C97A6B"/>
-                    <path d="M52 106 C45 145 72 175 100 175 C128 175 155 145 148 106 C135 120 118 118 100 114 C82 118 65 120 52 106 Z" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="3"/>
-                    <path d="M90 116 Q100 126 110 116" fill="none" stroke="#9F5244" stroke-width="3.5" stroke-linecap="round"/>
-                    <path d="M56 168 C65 152 135 152 144 168 L152 192 H48 Z" fill="#C97A6B" stroke="#9F5244" stroke-width="3"/>
-                    <rect x="92" y="156" width="16" height="36" rx="6" fill="#FFFFFF"/>
+                <svg viewBox="-4 -4 216 262" width="100%" height="100%" aria-hidden="true">
+                    <path d="M34 238 C34 208 174 208 174 238 L184 334 Q104 354 24 334 Z" fill="#B4675B" stroke="#8A4A41" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M38 138 C28 -6 180 -6 170 138 Z" fill="#B4675B" stroke="#8A4A41" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M34 140 C26 52 182 52 174 140" fill="none" stroke="#E6DDCB" stroke-width="29" stroke-linecap="round"/>
+                    <path d="M34 140 C26 52 182 52 174 140" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+                    <use href="#beardShapes" fill="#E6DDCB" stroke="#E6DDCB" stroke-width="7" stroke-linejoin="round"/>
+                    <path d="M46 148 C40 70 164 70 162 148 Z" fill="#FBE7E1"/>
+                    <use href="#beardShapes" fill="#FFFFFF"/>
+                    <circle cx="72" cy="142" r="17" fill="#D9776B"/>
+                    <circle cx="136" cy="142" r="17" fill="#D9776B"/>
+                    <g><circle cx="86" cy="112" r="5.5" fill="#2E2623"/><circle cx="84.5" cy="110.3" r="1.8" fill="#FFFFFF"/></g>
+                    <g><circle cx="122" cy="112" r="5.5" fill="#2E2623"/><circle cx="120.5" cy="110.3" r="1.8" fill="#FFFFFF"/></g>
+                    <circle cx="104" cy="136" r="11" fill="#D9776B"/>
+                    <path d="M91 156 Q104 169 117 156" fill="none" stroke="#2E2623" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="86" cy="36" r="15" fill="#D9776B" stroke="#8A4A41" stroke-width="3"/>
+                    <circle cx="82" cy="32" r="5" fill="#EBA59B"/>
                 </svg>
             </div>
             <div class="lobby-welcome-text">
@@ -2594,23 +3035,95 @@
         <!-- 主教室雙欄舞台 -->
         <main class="classroom-stage">
             <aside class="santa-panel">
-                <div class="santa-svg-box" id="santaAvatar">
-                    <svg viewBox="0 0 200 200" width="100%" height="100%">
-                        <path d="M55 62 C55 25 145 20 158 58 L172 78" fill="none" stroke="#C97A6B" stroke-width="22" stroke-linecap="round"/>
-                        <circle cx="174" cy="80" r="13" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="2"/>
-                        <circle cx="100" cy="95" r="44" fill="#FDE2D2" stroke="#E6C3B0" stroke-width="3"/>
-                        <rect x="48" y="54" width="104" height="22" rx="11" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="2.5"/>
-                        <circle cx="84" cy="92" r="5" fill="#2C3A35"/>
-                        <circle cx="82" cy="90" r="1.8" fill="#FFFFFF"/>
-                        <circle cx="116" cy="92" r="5" fill="#2C3A35"/>
-                        <circle cx="114" cy="90" r="1.8" fill="#FFFFFF"/>
-                        <ellipse cx="73" cy="103" rx="8" ry="5" fill="#F2A6A6" opacity="0.65"/>
-                        <ellipse cx="127" cy="103" rx="8" ry="5" fill="#F2A6A6" opacity="0.65"/>
-                        <circle cx="100" cy="102" r="8" fill="#C97A6B"/>
-                        <path d="M52 106 C45 145 72 175 100 175 C128 175 155 145 148 106 C135 120 118 118 100 114 C82 118 65 120 52 106 Z" fill="#FFFFFF" stroke="#E6DEC8" stroke-width="3"/>
-                        <path d="M90 116 Q100 126 110 116" fill="none" stroke="#9F5244" stroke-width="3.5" stroke-linecap="round"/>
-                        <path d="M56 168 C65 152 135 152 144 168 L152 192 H48 Z" fill="#C97A6B" stroke="#9F5244" stroke-width="3"/>
-                        <rect x="92" y="156" width="16" height="36" rx="6" fill="#FFFFFF"/>
+                <div class="santa-svg-box" id="santaAvatar" data-act="ribbon">
+                    <svg viewBox="-26 4 252 372" width="100%" height="100%" aria-hidden="true">
+                        <defs>
+                            <g id="beardShapes">
+                                <rect x="26" y="140" width="156" height="58"/>
+                                <circle cx="38" cy="162" r="24"/><circle cx="170" cy="162" r="24"/>
+                                <circle cx="48" cy="190" r="27"/><circle cx="76" cy="202" r="28"/><circle cx="104" cy="208" r="28"/>
+                                <circle cx="132" cy="202" r="28"/><circle cx="160" cy="190" r="27"/>
+                            </g>
+                        </defs>
+                        <ellipse cx="106" cy="364" rx="106" ry="9" fill="rgba(74,51,40,0.13)"/>
+
+                        <!-- 靴子 -->
+                        <ellipse cx="76" cy="348" rx="25" ry="13" fill="#2E2623"/>
+                        <ellipse cx="132" cy="348" rx="25" ry="13" fill="#2E2623"/>
+
+                        <!-- 圓滾滾的身體 -->
+                        <path d="M34 238 C34 208 174 208 174 238 L184 334 Q104 354 24 334 Z" fill="#B4675B" stroke="#8A4A41" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M29 284 L179 284 L182 310 L26 310 Z" fill="#2E2623"/>
+                        <rect x="88" y="281" width="32" height="32" rx="2" fill="#2E2623" stroke="#E0B554" stroke-width="6"/>
+
+                        <!-- 大禮物袋 -->
+                        <g id="sSack" transform="translate(184 262) scale(0.7) translate(-204 -206)">
+                            <ellipse cx="204" cy="206" rx="40" ry="11" fill="#8F6A3C"/>
+                            <g transform="rotate(-10 197 196)"><rect x="184" y="182" width="26" height="26" rx="3" fill="#B4675B" stroke="#8A4A41" stroke-width="2.5"/><rect x="194" y="182" width="6" height="26" fill="#F2C46D"/></g>
+                            <g transform="rotate(8 220 192)"><rect x="208" y="178" width="24" height="30" rx="3" fill="#5A8A6C" stroke="#3F654D" stroke-width="2.5"/><rect x="217" y="178" width="6" height="30" fill="#FFF6E4"/></g>
+                            <path d="M164 208 C146 244 146 300 166 338 Q206 352 246 338 C266 300 266 244 244 208 Q204 224 164 208 Z" fill="#E3C99A" stroke="#A9824F" stroke-width="4" stroke-linejoin="round"/>
+                            <path d="M168 220 Q204 236 240 220" fill="none" stroke="#5A8A6C" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M204 230 C188 212 172 228 190 240 Z" fill="#5A8A6C" stroke="#3F654D" stroke-width="2"/>
+                            <path d="M204 230 C220 212 236 228 218 240 Z" fill="#5A8A6C" stroke="#3F654D" stroke-width="2"/>
+                            <circle cx="204" cy="231" r="5" fill="#F2C46D" stroke="#B9852A" stroke-width="2"/>
+                            <path d="M206 276 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 z" fill="#F2C46D" stroke="#B9852A" stroke-width="2" stroke-linejoin="round"/>
+                        </g>
+                        <g transform="translate(184 262) scale(0.7) translate(-204 -206)">
+                            <g id="sGiftPop">
+                                <rect x="190" y="182" width="28" height="28" rx="3" fill="#B4675B" stroke="#8A4A41" stroke-width="3"/>
+                                <rect x="201" y="182" width="6" height="28" fill="#F2C46D"/>
+                                <rect x="190" y="193" width="28" height="6" fill="#F2C46D"/>
+                                <circle cx="204" cy="180" r="6" fill="#F2C46D" stroke="#B9852A" stroke-width="2"/>
+                            </g>
+                        </g>
+
+                        <!-- 左手臂（含彩帶） -->
+                        <g id="sArmL" class="s-arm">
+                            <g class="s-ribbon" id="sRibbonL">
+                                <path d="M24 304 C14 322 36 330 22 348 C14 362 34 368 24 382" fill="none" stroke="#F2C46D" stroke-width="7" stroke-linecap="round"/>
+                                <path d="M24 304 C36 320 12 334 26 350 C36 362 16 372 28 380" fill="none" stroke="#E8A0B4" stroke-width="5" stroke-linecap="round"/>
+                            </g>
+                            <line x1="40" y1="236" x2="24" y2="296" stroke="#8A4A41" stroke-width="32" stroke-linecap="round"/>
+                            <line x1="40" y1="236" x2="24" y2="296" stroke="#B4675B" stroke-width="26" stroke-linecap="round"/>
+                            <circle cx="28" cy="282" r="14" fill="#FFFFFF" stroke="#E6DDCB" stroke-width="2.5"/>
+                            <circle cx="24" cy="298" r="12" fill="#2E2623"/>
+                        </g>
+
+                        <!-- 右手臂（含彩帶） -->
+                        <g id="sArmR" class="s-arm">
+                            <g class="s-ribbon" id="sRibbonR">
+                                <path d="M184 304 C194 322 172 330 186 348 C194 362 174 368 184 382" fill="none" stroke="#5A8A6C" stroke-width="7" stroke-linecap="round"/>
+                                <path d="M184 304 C172 320 196 334 182 350 C172 362 192 372 180 380" fill="none" stroke="#7FA9C0" stroke-width="5" stroke-linecap="round"/>
+                            </g>
+                            <line x1="168" y1="236" x2="184" y2="296" stroke="#8A4A41" stroke-width="32" stroke-linecap="round"/>
+                            <line x1="168" y1="236" x2="184" y2="296" stroke="#B4675B" stroke-width="26" stroke-linecap="round"/>
+                            <circle cx="180" cy="282" r="14" fill="#FFFFFF" stroke="#E6DDCB" stroke-width="2.5"/>
+                            <circle cx="184" cy="298" r="12" fill="#2E2623"/>
+                        </g>
+
+                        <!-- 大圓臉、雲朵鬍子 -->
+                        <g id="sHead">
+                            <path d="M38 138 C28 -6 180 -6 170 138 Z" fill="#B4675B" stroke="#8A4A41" stroke-width="4" stroke-linejoin="round"/>
+                            <path d="M34 140 C26 52 182 52 174 140" fill="none" stroke="#E6DDCB" stroke-width="29" stroke-linecap="round"/>
+                            <path d="M34 140 C26 52 182 52 174 140" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+                            <use href="#beardShapes" fill="#E6DDCB" stroke="#E6DDCB" stroke-width="7" stroke-linejoin="round"/>
+                            <path d="M46 148 C40 70 164 70 162 148 Z" fill="#FBE7E1"/>
+                            <use href="#beardShapes" fill="#FFFFFF"/>
+                            <circle cx="72" cy="142" r="17" fill="#D9776B"/>
+                            <circle cx="136" cy="142" r="17" fill="#D9776B"/>
+                            <g class="s-eye"><circle cx="86" cy="112" r="5.5" fill="#2E2623"/><circle cx="84.5" cy="110.3" r="1.8" fill="#FFFFFF"/></g>
+                            <g class="s-eye"><circle cx="122" cy="112" r="5.5" fill="#2E2623"/><circle cx="120.5" cy="110.3" r="1.8" fill="#FFFFFF"/></g>
+                            <circle cx="104" cy="136" r="11" fill="#D9776B"/>
+                            <path d="M91 156 Q104 169 117 156" fill="none" stroke="#2E2623" stroke-width="4.5" stroke-linecap="round"/>
+                            <circle cx="86" cy="36" r="15" fill="#D9776B" stroke="#8A4A41" stroke-width="3"/>
+                            <circle cx="82" cy="32" r="5" fill="#EBA59B"/>
+                        </g>
+
+                        <!-- 閃亮星星 -->
+                        <g transform="translate(14 60)"><path class="s-spark" style="animation-delay:0s" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#F2C46D" stroke="#B9852A" stroke-width="1.5" stroke-linejoin="round"/></g>
+                        <g transform="translate(196 62)"><path class="s-spark" style="animation-delay:0.25s" d="M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3Z" fill="#F2C46D" stroke="#B9852A" stroke-width="1.5" stroke-linejoin="round"/></g>
+                        <g transform="translate(128 22)"><path class="s-spark" style="animation-delay:0.5s" d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2Z" fill="#E8A0B4" stroke="#9A4560" stroke-width="1.5" stroke-linejoin="round"/></g>
+                        <g transform="translate(216 120)"><path class="s-spark" style="animation-delay:0.75s" d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2Z" fill="#9DBFCC" stroke="#35606F" stroke-width="1.5" stroke-linejoin="round"/></g>
                     </svg>
                 </div>
 
@@ -2664,10 +3177,34 @@
     <!-- 集滿 6 個裝飾球過關慶祝視窗 -->
     <div class="modal-backdrop" id="celebrationModal" role="dialog" aria-modal="true">
         <div class="modal-box">
-            <div class="modal-emoji">🎅🎄</div>
+            <div class="modal-emoji modal-santa-row">
+                <svg class="modal-santa-svg" viewBox="-4 -4 216 262" aria-hidden="true">
+                    <path d="M34 238 C34 208 174 208 174 238 L184 334 Q104 354 24 334 Z" fill="#B4675B" stroke="#8A4A41" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M38 138 C28 -6 180 -6 170 138 Z" fill="#B4675B" stroke="#8A4A41" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M34 140 C26 52 182 52 174 140" fill="none" stroke="#E6DDCB" stroke-width="29" stroke-linecap="round"/>
+                    <path d="M34 140 C26 52 182 52 174 140" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+                    <use href="#beardShapes" fill="#E6DDCB" stroke="#E6DDCB" stroke-width="7" stroke-linejoin="round"/>
+                    <path d="M46 148 C40 70 164 70 162 148 Z" fill="#FBE7E1"/>
+                    <use href="#beardShapes" fill="#FFFFFF"/>
+                    <circle cx="72" cy="142" r="17" fill="#D9776B"/>
+                    <circle cx="136" cy="142" r="17" fill="#D9776B"/>
+                    <circle cx="86" cy="112" r="5.5" fill="#2E2623"/><circle cx="84.5" cy="110.3" r="1.8" fill="#FFFFFF"/>
+                    <circle cx="122" cy="112" r="5.5" fill="#2E2623"/><circle cx="120.5" cy="110.3" r="1.8" fill="#FFFFFF"/>
+                    <circle cx="104" cy="136" r="11" fill="#D9776B"/>
+                    <path d="M91 156 Q104 169 117 156" fill="none" stroke="#2E2623" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="86" cy="36" r="15" fill="#D9776B" stroke="#8A4A41" stroke-width="3"/>
+                    <circle cx="82" cy="32" r="5" fill="#EBA59B"/>
+                </svg>
+                <span class="modal-tree">🎄</span>
+            </div>
             <h2 class="modal-title" id="modalTitleZhuyin">太厲害了！禮物送到聖誕樹囉！</h2>
             <p class="modal-text" id="modalTextZhuyin">你完成了今天的數學挑戰！</p>
+            <p class="modal-stage-hint" id="modalStageHintZhuyin"></p>
             <div class="modal-btn-group">
+                <button type="button" class="big-cta-btn btn-pick-stage" id="btnPickStage" style="grid-column: 1 / -1;">
+                    <span>🎯</span>
+                    <span id="btnPickStageZhuyin">挑戰別的關卡</span>
+                </button>
                 <button type="button" class="big-cta-btn btn-cheer-wb" id="btnModalHome">
                     <span>🏠</span>
                     <span id="btnModalHomeZhuyin">回主畫面</span>
@@ -2746,14 +3283,45 @@
             "方": ["ㄈㄤ", ""], "綠": ["ㄌㄩ", "ˋ"], "位": ["ㄨㄟ", "ˋ"], "置": ["ㄓ", "ˋ"],
             "與": ["ㄩ", "ˇ"], "友": ["ㄧㄡ", "ˇ"], "經": ["ㄐㄧㄥ", ""], "六": ["ㄌㄧㄡ", "ˋ"],
             "目": ["ㄇㄨ", "ˋ"], "或": ["ㄏㄨㄛ", "ˋ"], "觀": ["ㄍㄨㄢ", ""], "察": ["ㄔㄚ", "ˊ"],
-            "少": ["ㄕㄠ", "ˇ"]
+            "少": ["ㄕㄠ", "ˇ"],
+            "別": ["ㄅㄧㄝ", "ˊ"], "剛": ["ㄍㄤ", ""], "成": ["ㄔㄥ", "ˊ"], "戲": ["ㄒㄧ", "ˋ"],
+            "繼": ["ㄐㄧ", "ˋ"], "續": ["ㄒㄩ", "ˋ"], "這": ["ㄓㄜ", "ˋ"], "遊": ["ㄧㄡ", "ˊ"], "鈕": ["ㄋㄧㄡ", "ˇ"],
+            "明": ["ㄇㄧㄥ", "ˊ"], "油": ["ㄧㄡ", "ˊ"], "聰": ["ㄘㄨㄥ", ""],
+            "不": ["ㄅㄨ", "ˋ"],
+            "也": ["ㄧㄝ", "ˇ"],
+            "什": ["ㄕㄣ", "ˊ"],
+            "麼": ["˙ㄇㄜ", "light"],
+            "已": ["ㄧ", "ˇ"],
+            "從": ["ㄘㄨㄥ", "ˊ"],
+            "所": ["ㄙㄨㄛ", "ˇ"],
+            "是": ["ㄕ", "ˋ"],
+            "朋": ["ㄆㄥ", "ˊ"],
+            "現": ["ㄒㄧㄢ", "ˋ"],
+            "表": ["ㄅㄧㄠ", "ˇ"],
+            "被": ["ㄅㄟ", "ˋ"],
+            "要": ["ㄧㄠ", "ˋ"],
+            "變": ["ㄅㄧㄢ", "ˋ"],
+            "量": ["ㄌㄧㄤ", "ˋ"],
+            "擇": ["ㄗㄜ", "ˊ"],
+            "又": ["ㄧㄡ", "ˋ"],
+            "媽": ["ㄇㄚ", ""],
+            "師": ["ㄕ", ""],
+            "放": ["ㄈㄤ", "ˋ"],
+            "桌": ["ㄓㄨㄛ", ""],
+            "爸": ["ㄅㄚ", "ˋ"]
         };
 
         const PHRASE_OVERRIDES = [
+            { phrase: "一個", map: { "一": ["ㄧ", "ˊ"] } },
+            { phrase: "數量", map: { "數": ["ㄕㄨ", "ˋ"] } },
+            { phrase: "不會", map: { "不": ["ㄅㄨ", "ˊ"] } },
+            { phrase: "不剩", map: { "不": ["ㄅㄨ", "ˊ"] } },
             { phrase: "老公公", indexMap: { 2: ["˙ㄍㄨㄥ", "light"] } },
+            { phrase: "個人", map: { "個": ["ㄍㄜ", "ˋ"] } },
             { phrase: "個人的個", map: { "個": ["ㄍㄜ", "ˋ"] } },
-            { phrase: "數一數", map: { "一": ["ㄧ", "ˋ"] } },
             { phrase: "哪一種", map: { "一": ["ㄧ", "ˋ"] } },
+            { phrase: "下一題", map: { "一": ["ㄧ", "ˋ"] } },
+            { phrase: "一共", map: { "一": ["ㄧ", "ˊ"] } },
             { phrase: "唱數", map: { "數": ["ㄕㄨ", "ˋ"] } },
             { phrase: "數字", map: { "數": ["ㄕㄨ", "ˋ"] } },
             { phrase: "被減數", map: { "數": ["ㄕㄨ", "ˋ"] } },
@@ -3081,6 +3649,7 @@
             sub: 3,
             rem: 5,
             slashedSet: new Set(),
+            zeroSlashed: false,
             isSlashingAnim: false,
 
             itemObj: CHRISTMAS_ITEMS[0],
@@ -3088,6 +3657,7 @@
             isRevealed: false,
             peekHintOpen: false,
             lastPairKey: "",
+            addTplIdx: 0,
             timers: []
         };
 
@@ -3100,15 +3670,35 @@
             confettiParticles.length = 0;
         }
 
-        function setSantaMessage(text, isCheer = false) {
-            document.getElementById("santaSpeechZhuyin").innerHTML = renderZhuyin(text);
+        // 左側只顯示簡短的鼓勵字
+        const CHEER_WORDS = ["太棒了！", "好厲害！", "真聰明！"];
+        let cheerWordIndex = 0;
+        function shortCheerText(text, isCheer, act) {
+            if (text.includes("歡迎來到")) return "歡迎來玩！";
+            if (text.includes("舉起小白板")) return "好神氣！";
+            if (text.includes("別的關卡")) return "換一關吧！";
+            if (text.includes("再試試看")) return "再想一想！";
+            if (text.includes("斜線還在畫")) return "等一下喔！";
+            if (isCheer) { cheerWordIndex = (cheerWordIndex + 1) % CHEER_WORDS.length; return CHEER_WORDS[cheerWordIndex]; }
+            return "加油！";
+        }
+        let santaActFlip = false;
+        function setSantaMessage(text, isCheer = false, act = null) {
+            document.getElementById("santaSpeechZhuyin").innerHTML = renderZhuyin(shortCheerText(text, isCheer, act));
             const avatar = document.getElementById("santaAvatar");
-            if (isCheer) {
+            avatar.classList.remove("cheer");
+            if (isCheer || act) {
+                // 沒有指定動作時，「彩帶加油」與「從禮物袋掏禮物」輪流出現
+                if (act) {
+                    avatar.dataset.act = act;
+                } else {
+                    santaActFlip = !santaActFlip;
+                    avatar.dataset.act = santaActFlip ? "ribbon" : "sack";
+                }
+                void avatar.getBoundingClientRect();
                 avatar.classList.add("cheer");
-                const t = setTimeout(() => avatar.classList.remove("cheer"), 1400);
+                const t = setTimeout(() => avatar.classList.remove("cheer"), 2800);
                 appState.timers.push(t);
-            } else {
-                avatar.classList.remove("cheer");
             }
         }
 
@@ -3252,7 +3842,15 @@
             if (appState.operation === "add") {
                 let a, b, key;
                 do {
-                    if (appState.rangeMode === "5") {
+                    if (Math.random() < 0.28) {
+                        // 加數有 0 的情形：只出 n + 0（被加數不會是 0）
+                        const n = appState.rangeMode === "5"
+                            ? Math.floor(Math.random() * 5) + 1
+                            : (appState.rangeMode === "6to10"
+                                ? Math.floor(Math.random() * 5) + 6
+                                : Math.floor(Math.random() * 10) + 1);
+                        a = n; b = 0;
+                    } else if (appState.rangeMode === "5") {
                         a = Math.floor(Math.random() * 4) + 1;
                         b = Math.floor(Math.random() * (5 - a)) + 1;
                     } else if (appState.rangeMode === "6to10") {
@@ -3275,11 +3873,25 @@
                 appState.a = a;
                 appState.b = b;
                 appState.sum = a + b;
+                {
+                    let t;
+                    do { t = Math.floor(Math.random() * ADD_STORY_TEMPLATES.length); } while (t === appState.addTplIdx && ADD_STORY_TEMPLATES.length > 1);
+                    appState.addTplIdx = t;
+                }
             } else {
                 appState.slashedSet.clear();
                 let total, sub, key;
+                appState.zeroSlashed = false;
                 do {
-                    if (appState.rangeMode === "5") {
+                    if (Math.random() < 0.28) {
+                        // 減數是 0（什麼都不拿走），或相減後答案是 0（全部拿走）
+                        total = appState.rangeMode === "5"
+                            ? Math.floor(Math.random() * 5) + 1
+                            : (appState.rangeMode === "6to10"
+                                ? Math.floor(Math.random() * 5) + 6
+                                : Math.floor(Math.random() * 10) + 1);
+                        sub = Math.random() < 0.5 ? 0 : total;
+                    } else if (appState.rangeMode === "5") {
                         total = Math.floor(Math.random() * 4) + 2;
                         sub = Math.floor(Math.random() * (total - 1)) + 1;
                     } else if (appState.rangeMode === "6to10") {
@@ -3302,13 +3914,27 @@
         /* ==========================================================================
            7. 【加法引擎】左右區隔工作檯 ＋ 下方數字垂直對齊 ＋ 十格框總覽
            ========================================================================== */
+        // 加法「數物品」關卡：生活化題目樣板（左：先有的，右：後來又多的）
+        const ADD_STORY_TEMPLATES = [
+            { l: "你有", r: "又送你", q: (a, b, n) => `你有 ${a} 個${n}，老公公又送你 ${b} 個，一共有幾個？` },
+            { l: "媽媽給", r: "爸爸給", q: (a, b, n) => `媽媽給你 ${a} 個${n}，爸爸再給你 ${b} 個，一共有幾個？` },
+            { l: "你有", r: "朋友送", q: (a, b, n) => `你有 ${a} 個${n}，朋友又送你 ${b} 個，現在有幾個？` },
+            { l: "桌上有", r: "又拿來", q: (a, b, n) => `桌上有 ${a} 個${n}，老師又拿來 ${b} 個，現在有幾個？` },
+            { l: "先收到", r: "又收到", q: (a, b, n) => `你先收到 ${a} 個${n}，後來又收到 ${b} 個，一共有幾個？` },
+            { l: "樹下有", r: "又放了", q: (a, b, n) => `樹下有 ${a} 個${n}，老公公又放了 ${b} 個，現在有幾個？` }
+        ];
+
+        function getAddStoryTpl() {
+            return ADD_STORY_TEMPLATES[(appState.addTplIdx || 0) % ADD_STORY_TEMPLATES.length];
+        }
+
         function buildAddAlignedWorkbenchHTML(isCircleMode = false) {
             const leftBadgeText = isCircleMode
                 ? `${renderZhuyin("左邊畫")} ${appState.a} ${renderZhuyin("個")} ⭕`
-                : `${renderZhuyin("左邊有")} ${appState.a} ${renderZhuyin("個")}`;
+                : `${renderZhuyin(appState.stage === 1 ? getAddStoryTpl().l : "左邊有")} ${appState.a} ${renderZhuyin("個")}`;
             const rightBadgeText = isCircleMode
                 ? `${renderZhuyin("右邊畫")} ${appState.b} ${renderZhuyin("個")} ⭕`
-                : `${renderZhuyin("右邊有")} ${appState.b} ${renderZhuyin("個")}`;
+                : `${renderZhuyin(appState.stage === 1 ? getAddStoryTpl().r : "右邊有")} ${appState.b} ${renderZhuyin("個")}`;
 
             return `
                 <div class="aligned-workbench">
@@ -3387,6 +4013,13 @@
             const grid = document.getElementById(containerId);
             if (!grid) return;
             grid.innerHTML = "";
+
+            if (count === 0) {
+                const note = document.createElement("div");
+                note.className = "zero-empty-note";
+                note.innerHTML = renderZhuyin("沒有，0 個");
+                grid.appendChild(note);
+            }
 
             for (let i = 0; i < count; i++) {
                 const globalIdx = startIdx + i;
@@ -3483,15 +4116,20 @@
             `;
         }
 
+        // 減數是 0 時，沒有斜線可畫，改用「按過 － 0」當作完成
+        function subSlashDone() {
+            return appState.sub === 0 ? appState.zeroSlashed : appState.slashedSet.size === appState.sub;
+        }
+
         function buildSubTotalGridCardHTML() {
             const slashedCount = appState.slashedSet.size;
-            const statusText = slashedCount === 0
+            const statusText = (slashedCount === 0 && !subSlashDone())
                 ? `${renderZhuyin("原本一共有")} ${appState.total} ${renderZhuyin("個")}`
                 : `${renderZhuyin("全部")} ${appState.total} ${renderZhuyin("個，已劃掉")} ${slashedCount} ${renderZhuyin("個")}`;
 
-            const rightHintText = slashedCount === 0
+            const rightHintText = (slashedCount === 0 && !subSlashDone())
                 ? `${renderZhuyin("請按下方「－」開始劃斜線")}`
-                : (slashedCount === appState.sub
+                : (subSlashDone()
                     ? `${renderZhuyin("數數看還剩下幾個？")}`
                     : `${renderZhuyin("還要再劃掉")} ${appState.sub - slashedCount} ${renderZhuyin("個")}`);
 
@@ -3511,7 +4149,7 @@
             if (!grid) return;
             grid.innerHTML = "";
 
-            const allSlashedDone = appState.slashedSet.size === appState.sub;
+            const allSlashedDone = subSlashDone();
 
             for (let i = 0; i < appState.total; i++) {
                 const cell = document.createElement("div");
@@ -3547,7 +4185,7 @@
         function handleSubUnitCellClick(idx) {
             if (appState.isSlashingAnim) return;
 
-            if (appState.slashedSet.size === appState.sub) {
+            if (subSlashDone()) {
                 if (appState.slashedSet.has(idx)) {
                     audio.playClick();
                     return;
@@ -3593,8 +4231,33 @@
             }
         }
 
+        function finishZeroSubtract(onCompleteCallback) {
+            clearAllTimers();
+            appState.countedSet.clear();
+            appState.zeroSlashed = true;
+            document.querySelectorAll(".sub-unit-cell").forEach(el => {
+                el.classList.remove("counted");
+                const b = el.querySelector(".sub-count-badge");
+                if (b) b.remove();
+                el.classList.add("remaining-highlight");
+            });
+            updateSubTopStatusLabels();
+            const minusBtn = document.getElementById("minusTriggerBtn");
+            if (minusBtn) {
+                minusBtn.classList.remove("pulse-ready");
+                minusBtn.classList.add("slashed-done");
+                minusBtn.innerHTML = `<div class="minus-math-line">－ 0</div>`;
+            }
+            setSantaMessage(`「－ 0」表示一個都不拿走，所有的${appState.itemObj.name}都還在！數數看還剩下幾個？`, false);
+            if (typeof onCompleteCallback === "function") onCompleteCallback();
+        }
+
         function triggerSlashSubtraction(onCompleteCallback = null) {
             if (appState.isSlashingAnim) return;
+            if (appState.sub === 0) {
+                finishZeroSubtract(onCompleteCallback);
+                return;
+            }
 
             if (appState.slashedSet.size >= appState.sub) {
                 replaySlashAnimation();
@@ -3627,7 +4290,9 @@
                         minusBtn.innerHTML = `<div class="minus-math-line">－ ${appState.sub}</div>`;
                     }
                     document.getElementById("btnReplaySlash").classList.remove("hidden");
-                    setSantaMessage(`從後面劃掉 ${appState.sub} 個囉！數數看綠色的還剩下幾個？`, false);
+                    setSantaMessage(appState.rem === 0
+                        ? `從後面劃掉 ${appState.sub} 個囉！全部都劃掉了，數數看還剩下幾個？`
+                        : `從後面劃掉 ${appState.sub} 個囉！數數看綠色的還剩下幾個？`, false);
 
                     if (typeof onCompleteCallback === "function") {
                         onCompleteCallback();
@@ -3659,6 +4324,7 @@
             clearAllTimers();
             appState.slashedSet.clear();
             appState.countedSet.clear();
+            appState.zeroSlashed = false;
 
             if (appState.stage === 3 && !appState.peekHintOpen) {
                 appState.peekHintOpen = true;
@@ -3691,12 +4357,12 @@
             if (!topTotal || !topSub) return;
 
             const slashedCount = appState.slashedSet.size;
-            if (slashedCount === 0) {
+            if (slashedCount === 0 && !subSlashDone()) {
                 topTotal.innerHTML = `${renderZhuyin("原本一共有")} ${appState.total} ${renderZhuyin("個")}`;
                 topSub.innerHTML = `${renderZhuyin("請按下方「－」開始劃斜線")}`;
             } else {
                 topTotal.innerHTML = `${renderZhuyin("全部")} ${appState.total} ${renderZhuyin("個，已劃掉")} ${slashedCount} ${renderZhuyin("個")}`;
-                topSub.innerHTML = slashedCount === appState.sub
+                topSub.innerHTML = subSlashDone()
                     ? `${renderZhuyin("數數看還剩下幾個？")}`
                     : `${renderZhuyin("正在劃斜線扣除...")}`;
             }
@@ -3706,8 +4372,9 @@
             if (appState.isSlashingAnim) return;
             clearAllTimers();
 
-            if (appState.slashedSet.size > 0) {
+            if (appState.slashedSet.size > 0 || appState.zeroSlashed) {
                 appState.slashedSet.clear();
+                appState.zeroSlashed = false;
                 document.querySelectorAll(".sub-unit-cell").forEach(el => {
                     el.classList.remove("crossed-out", "remaining-highlight");
                     const s = el.querySelector(".slash-overlay-svg");
@@ -3739,7 +4406,7 @@
         }
 
         function buildSubEquationRowHTML() {
-            const isSlashed = appState.slashedSet.size === appState.sub;
+            const isSlashed = subSlashDone();
             return `
                 <div class="sub-equation-row">
                     <div class="minuend-card">
@@ -3769,6 +4436,10 @@
             const replayBtn = document.getElementById("btnReplaySlash");
             const instructionEl = document.getElementById("taskInstructionZhuyin");
             const wbTip = document.getElementById("whiteboardTipZhuyin");
+
+            // 第一關顯示放大的文字題目；第二、三關不顯示題目文字（提示在左側聖誕老公公區）
+            instructionEl.classList.toggle("hidden", appState.stage !== 1);
+            instructionEl.classList.toggle("stage1-big", appState.stage === 1);
 
             const canShowReplay = appState.operation === "sub" &&
                                   appState.slashedSet.size > 0 &&
@@ -3801,7 +4472,7 @@
                 if (appState.stage === 1) {
                     helperIcon.textContent = "✨";
                     helperZhuyin.innerHTML = renderZhuyin("幫我數一數");
-                    instructionEl.innerHTML = renderZhuyin(`左邊有 ${appState.a} 個${appState.itemObj.name}，右邊有 ${appState.b} 個，合起來有幾個？`);
+                    instructionEl.innerHTML = renderZhuyin(getAddStoryTpl().q(appState.a, appState.b, appState.itemObj.name));
                     wbTip.innerHTML = renderZhuyin(appState.isWhiteboardMode
                         ? "✏️ 小白板任務：對照上下位置，寫出答案！"
                         : "👆 點一點禮物唱數，再選出正確數字！");
@@ -3935,7 +4606,7 @@
             while (choices.size < 3) {
                 const offset = Math.random() < 0.5 ? -1 : 1;
                 const cand = targetAns + offset * (Math.floor(Math.random() * 2) + 1);
-                const minAllowed = appState.operation === "add" ? 1 : 0;
+                const minAllowed = 0;
                 if (cand >= minAllowed && cand <= 10) {
                     choices.add(cand);
                 }
@@ -3961,9 +4632,9 @@
                         btn.disabled = true;
                         audio.playGentleBounce();
                         if (appState.operation === "add") {
-                            setSantaMessage("再試試看喔！看看左邊幾個、右邊幾個，慢慢數一數！", false);
+                            setSantaMessage("再試試看喔！看看左邊幾個、右邊幾個，慢慢數一數！", false, "ribbon");
                         } else {
-                            setSantaMessage("再試試看喔！先按下「－」劃掉斜線，再數數看綠色的還剩下幾個！", false);
+                            setSantaMessage("再試試看喔！先按下「－」劃掉斜線，再數數看綠色的還剩下幾個！", false, "ribbon");
                         }
                     }
                 });
@@ -4018,7 +4689,9 @@
                     `;
                 }
 
-                finishCelebrationStep(`太棒了！${appState.a} 加 ${appState.b} 等於 ${appState.sum}！全班都好厲害！`);
+                finishCelebrationStep((appState.a === 0 || appState.b === 0)
+                    ? `太棒了！${appState.a} 加 ${appState.b} 等於 ${appState.sum}！有一邊是 0，加 0 數量不會變喔！`
+                    : `太棒了！${appState.a} 加 ${appState.b} 等於 ${appState.sum}！全班都好厲害！`);
             } else {
                 const finalizeSubReveal = () => {
                     appState.isRevealed = true;
@@ -4028,7 +4701,11 @@
                         ansVal.textContent = appState.rem;
                         ansBox.classList.add("revealed");
                     }
-                    finishCelebrationStep(`太棒了！${appState.total} 減 ${appState.sub} 等於 ${appState.rem}！還剩下 ${appState.rem} 個！`);
+                    finishCelebrationStep(appState.rem === 0
+                        ? `太棒了！${appState.total} 減 ${appState.sub} 等於 0！全部都拿走了，一個也不剩，答案是 0！`
+                        : (appState.sub === 0
+                            ? `太棒了！${appState.total} 減 0 等於 ${appState.rem}！什麼都沒拿走，還是 ${appState.rem} 個！`
+                            : `太棒了！${appState.total} 減 ${appState.sub} 等於 ${appState.rem}！還剩下 ${appState.rem} 個！`));
                 };
 
                 if (appState.slashedSet.size < appState.sub) {
@@ -4064,21 +4741,49 @@
             }
 
             if (appState.progress >= 6) {
-                const t = setTimeout(() => {
-                    const opWord = appState.operation === "add" ? "加法" : "減法";
-                    const completionMessage = appState.isWhiteboardMode
-                        ? `全班小朋友都學會 10 以內的${opWord}了，聖誕老公公給大家一個大大的讚！`
-                        : `你已經完成 10 以內的${opWord}六題挑戰了，聖誕老公公給你一個大大的讚！`;
-                    document.getElementById("modalTextZhuyin").innerHTML = renderZhuyin(completionMessage);
-                    document.getElementById("celebrationModal").classList.add("show");
-                    launchSnowConfetti(105);
-                }, 900);
+                // 最後一題：多等幾秒，讓全班看清楚答案，再跳出結束提醒
+                const t = setTimeout(showCompletionModal, COMPLETION_DELAY_MS);
                 appState.timers.push(t);
             }
         }
 
+        const COMPLETION_DELAY_MS = 5000;
+        const STAGE_CN = { 1: "一", 2: "二", 3: "三" };
+
+        function showCompletionModal() {
+            const modal = document.getElementById("celebrationModal");
+            if (modal.classList.contains("show")) return;
+            const opWord = appState.operation === "add" ? "加法" : "減法";
+            const completionMessage = appState.isWhiteboardMode
+                ? `全班小朋友都學會 10 以內的${opWord}了，聖誕老公公給大家一個大大的讚！`
+                : `你已經完成 10 以內的${opWord}六題挑戰了，聖誕老公公給你一個大大的讚！`;
+            document.getElementById("modalTextZhuyin").innerHTML = renderZhuyin(completionMessage);
+
+            const others = [1, 2, 3].filter(n => n !== appState.stage).map(n => `第${STAGE_CN[n]}關`).join("、");
+            document.getElementById("modalStageHintZhuyin").innerHTML =
+                renderZhuyin(`你剛完成第${STAGE_CN[appState.stage]}關！還有${others}等你來挑戰喔！`);
+
+            modal.classList.add("show");
+            launchSnowConfetti(105);
+        }
+
+        function nudgeStageTabs() {
+            const tabs = document.querySelectorAll(".stage-tab");
+            tabs.forEach(t => t.classList.remove("nudge"));
+            void document.body.offsetWidth;
+            tabs.forEach(t => { if (!t.classList.contains("active")) t.classList.add("nudge"); });
+            const t = setTimeout(() => tabs.forEach(x => x.classList.remove("nudge")), 5200);
+            appState.timers.push(t);
+        }
+
         function goNextQuestion() {
             audio.playClick();
+            // 已完成六題：按「下一題」直接顯示結束提醒，不再硬出第七題
+            if (appState.progress >= 6 && appState.view === "practice") {
+                clearAllTimers();
+                showCompletionModal();
+                return;
+            }
             generateProblem();
             renderPracticeStage();
             if (appState.operation === "add") {
@@ -4221,6 +4926,7 @@
             document.getElementById("modalTitleZhuyin").innerHTML = renderZhuyin("太厲害了！禮物送到聖誕樹囉！");
             document.getElementById("btnModalHomeZhuyin").innerHTML = renderZhuyin("回主畫面");
             document.getElementById("btnPlayAgainZhuyin").innerHTML = renderZhuyin("再玩一次");
+            document.getElementById("btnPickStageZhuyin").innerHTML = renderZhuyin("挑戰別的關卡");
         }
 
         window.addEventListener("DOMContentLoaded", () => {
@@ -4320,6 +5026,17 @@
 
             document.getElementById("topHomeBtn").addEventListener("click", returnToLobby);
             document.getElementById("btnModalHome").addEventListener("click", returnToLobby);
+
+            document.getElementById("btnPickStage").addEventListener("click", () => {
+                audio.playClick();
+                document.getElementById("celebrationModal").classList.remove("show");
+                appState.progress = 0;
+                updateTrackProgress();
+                goNextQuestion();
+                setSantaMessage("選一個別的關卡，繼續挑戰吧！", true);
+                nudgeStageTabs();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            });
 
             document.getElementById("btnPlayAgain").addEventListener("click", () => {
                 audio.playClick();
