@@ -2858,6 +2858,23 @@
 
         /* 加數是 0 時，空的格子顯示提示文字 */
         .zero-empty-note { flex: 1 0 100%; width: 100%; box-sizing: border-box; padding: 4px 2px; word-break: keep-all; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; min-height: 36px; font-weight: 900; color: var(--gold-dark); opacity: .85; text-align: center; }
+
+        /* 第一關：還沒數出來的數字，用虛線「？」卡片先藏起來 */
+        .aligned-num-card.hidden-num, .aligned-num-card.left-num.hidden-num, .aligned-num-card.right-num.hidden-num, .minuend-card.hidden-num { background: #FFF0B8; border: 3px dashed var(--gold-star); color: var(--gold-dark) !important; box-shadow: none !important; background: #FFF0B8 !important; border: 3px dashed var(--gold-star) !important; }
+        .bnum { display: inline-block; min-width: 1ch; }
+
+        /* 電腦視窗較矮時（個人闖關多一排選項＋下一題），把數字卡片與按鈕壓矮一點，避免被裁切 */
+        @media (max-height: 700px) and (min-width: 861px) {
+            .aligned-num-card, .aligned-answer-card { height: 66px; min-height: 66px; }
+            .num-choice-btn { min-height: 38px; padding-top: 3px; padding-bottom: 3px; }
+            .action-footer { gap: 3px; }
+            .big-cta-btn { padding-top: 4px; padding-bottom: 4px; }
+        }
+        @media (max-height: 600px) and (min-width: 861px) {
+            .aligned-num-card, .aligned-answer-card { height: 54px; min-height: 54px; }
+            .num-choice-btn { min-height: 34px; }
+            .combined-ten-frame-box { padding: 1px 8px; }
+        }
     </style>
 </head>
 <body>
@@ -3308,7 +3325,9 @@
             "師": ["ㄕ", ""],
             "放": ["ㄈㄤ", "ˋ"],
             "桌": ["ㄓㄨㄛ", ""],
-            "爸": ["ㄅㄚ", "ˋ"]
+            "爸": ["ㄅㄚ", "ˋ"],
+            "讀": ["ㄉㄨ", "ˊ"],
+            "就": ["ㄐㄧㄡ", "ˋ"]
         };
 
         const PHRASE_OVERRIDES = [
@@ -3650,6 +3669,7 @@
             rem: 5,
             slashedSet: new Set(),
             zeroSlashed: false,
+            boardsShown: false,
             isSlashingAnim: false,
 
             itemObj: CHRISTMAS_ITEMS[0],
@@ -3765,6 +3785,7 @@
             appState.countedSet.clear();
             appState.slashedSet.clear();
             appState.isRevealed = false;
+            appState.boardsShown = false;
             appState.peekHintOpen = false;
 
             document.getElementById("lobbyScreen").classList.add("hidden");
@@ -3826,6 +3847,7 @@
             clearAllTimers();
             appState.countedSet.clear();
             appState.isRevealed = false;
+            appState.boardsShown = false;
             appState.peekHintOpen = false;
 
             const prevId = appState.itemObj.id;
@@ -3928,13 +3950,65 @@
             return ADD_STORY_TEMPLATES[(appState.addTplIdx || 0) % ADD_STORY_TEMPLATES.length];
         }
 
+        // 第一關：式子裡的數字先藏起來，孩子要讀題、數物品之後，數字才會出現
+        function stage1Open() {
+            return appState.stage !== 1 || appState.isRevealed || appState.boardsShown;
+        }
+        function addSideKnown(side) {
+            if (stage1Open()) return true;
+            const from = side === "left" ? 0 : appState.a;
+            const n = side === "left" ? appState.a : appState.b;
+            if (n === 0) return true;
+            for (let i = from; i < from + n; i++) {
+                if (!appState.countedSet.has(i)) return false;
+            }
+            return true;
+        }
+        function subTotalKnown() {
+            return stage1Open() || appState.countedSet.size >= appState.total || appState.slashedSet.size > 0 || subSlashDone();
+        }
+        function subNumText() {
+            return (stage1Open() || appState.slashedSet.size > 0 || subSlashDone()) ? appState.sub : "？";
+        }
+        function refreshSubStage1Cards() {
+            if (appState.stage !== 1 || appState.operation !== "sub") return;
+            const card = document.querySelector(".minuend-card");
+            if (card) {
+                const known = subTotalKnown();
+                const span = card.querySelector("span");
+                if (span) span.textContent = known ? appState.total : "？";
+                card.classList.toggle("hidden-num", !known);
+            }
+            const ml = document.querySelector("#minusTriggerBtn .minus-math-line");
+            if (ml) ml.textContent = `－ ${subNumText()}`;
+        }
+        function refreshStage1Numbers() {
+            if (appState.stage !== 1) return;
+            if (appState.operation === "add") {
+                ["left", "right"].forEach(side => {
+                    const known = addSideKnown(side);
+                    const val = side === "left" ? appState.a : appState.b;
+                    const card = document.getElementById(side + "NumCard");
+                    if (card) {
+                        card.textContent = known ? val : "？";
+                        card.classList.toggle("hidden-num", !known);
+                    }
+                    const bn = document.querySelector(`.bnum[data-side="${side}"]`);
+                    if (bn) bn.textContent = known ? val : "？";
+                });
+            } else {
+                updateSubTopStatusLabels();
+                refreshSubStage1Cards();
+            }
+        }
+
         function buildAddAlignedWorkbenchHTML(isCircleMode = false) {
             const leftBadgeText = isCircleMode
                 ? `${renderZhuyin("左邊畫")} ${appState.a} ${renderZhuyin("個")} ⭕`
-                : `${renderZhuyin(appState.stage === 1 ? getAddStoryTpl().l : "左邊有")} ${appState.a} ${renderZhuyin("個")}`;
+                : `${renderZhuyin(appState.stage === 1 ? getAddStoryTpl().l : "左邊有")} <span class="bnum" data-side="left">${addSideKnown("left") ? appState.a : "？"}</span> ${renderZhuyin("個")}`;
             const rightBadgeText = isCircleMode
                 ? `${renderZhuyin("右邊畫")} ${appState.b} ${renderZhuyin("個")} ⭕`
-                : `${renderZhuyin(appState.stage === 1 ? getAddStoryTpl().r : "右邊有")} ${appState.b} ${renderZhuyin("個")}`;
+                : `${renderZhuyin(appState.stage === 1 ? getAddStoryTpl().r : "右邊有")} <span class="bnum" data-side="right">${addSideKnown("right") ? appState.b : "？"}</span> ${renderZhuyin("個")}`;
 
             return `
                 <div class="aligned-workbench">
@@ -3961,9 +4035,9 @@
                     <div></div>
                     <div class="align-arrow-row" style="color: var(--gold-star);">⬇</div>
 
-                    <div class="aligned-num-card left-num" id="leftNumCard" data-side="left">${appState.a}</div>
+                    <div class="aligned-num-card left-num ${addSideKnown("left") ? "" : "hidden-num"}" id="leftNumCard" data-side="left">${addSideKnown("left") ? appState.a : "？"}</div>
                     <div class="aligned-operator-cell">+</div>
-                    <div class="aligned-num-card right-num" id="rightNumCard" data-side="right">${appState.b}</div>
+                    <div class="aligned-num-card right-num ${addSideKnown("right") ? "" : "hidden-num"}" id="rightNumCard" data-side="right">${addSideKnown("right") ? appState.b : "？"}</div>
                     <div class="aligned-operator-cell">=</div>
                     <div class="aligned-answer-card ${appState.isRevealed ? "revealed" : ""}" id="addAnswerBox">${appState.isRevealed ? appState.sum : "?"}</div>
                 </div>
@@ -4070,6 +4144,7 @@
             }
 
             audio.playCountPop(orderNum);
+            refreshStage1Numbers();
 
             if (orderNum === appState.sum) {
                 setSantaMessage(`數完囉！左邊 ${appState.a} 個和右邊 ${appState.b} 個，合起來一共 ${appState.sum} 個！`, true);
@@ -4124,7 +4199,9 @@
         function buildSubTotalGridCardHTML() {
             const slashedCount = appState.slashedSet.size;
             const statusText = (slashedCount === 0 && !subSlashDone())
-                ? `${renderZhuyin("原本一共有")} ${appState.total} ${renderZhuyin("個")}`
+                ? (subTotalKnown()
+                    ? `${renderZhuyin("原本一共有")} ${appState.total} ${renderZhuyin("個")}`
+                    : `${renderZhuyin("原本有幾個？")}`)
                 : `${renderZhuyin("全部")} ${appState.total} ${renderZhuyin("個，已劃掉")} ${slashedCount} ${renderZhuyin("個")}`;
 
             const rightHintText = (slashedCount === 0 && !subSlashDone())
@@ -4222,6 +4299,7 @@
                 badge.textContent = orderNum;
                 cell.appendChild(badge);
                 audio.playCountPop(orderNum);
+                refreshStage1Numbers();
 
                 if (orderNum === appState.total) {
                     setSantaMessage(`原本一共有 ${appState.total} 個！現在按下下面的「－ ${appState.sub}」開始畫斜線扣除吧！`, false);
@@ -4287,7 +4365,7 @@
                     updateSubTopStatusLabels();
                     if (minusBtn) {
                         minusBtn.classList.add("slashed-done");
-                        minusBtn.innerHTML = `<div class="minus-math-line">－ ${appState.sub}</div>`;
+                        minusBtn.innerHTML = `<div class="minus-math-line">－ ${subNumText()}</div>`;
                     }
                     document.getElementById("btnReplaySlash").classList.remove("hidden");
                     setSantaMessage(appState.rem === 0
@@ -4343,7 +4421,7 @@
             if (minusBtn) {
                 minusBtn.classList.remove("slashed-done");
                 minusBtn.classList.add("pulse-ready");
-                minusBtn.innerHTML = `<div class="minus-math-line">－ ${appState.sub}</div>`;
+                minusBtn.innerHTML = `<div class="minus-math-line">－ ${subNumText()}</div>`;
             }
 
             updateSubTopStatusLabels();
@@ -4358,7 +4436,9 @@
 
             const slashedCount = appState.slashedSet.size;
             if (slashedCount === 0 && !subSlashDone()) {
-                topTotal.innerHTML = `${renderZhuyin("原本一共有")} ${appState.total} ${renderZhuyin("個")}`;
+                topTotal.innerHTML = subTotalKnown()
+                    ? `${renderZhuyin("原本一共有")} ${appState.total} ${renderZhuyin("個")}`
+                    : `${renderZhuyin("原本有幾個？")}`;
                 topSub.innerHTML = `${renderZhuyin("請按下方「－」開始劃斜線")}`;
             } else {
                 topTotal.innerHTML = `${renderZhuyin("全部")} ${appState.total} ${renderZhuyin("個，已劃掉")} ${slashedCount} ${renderZhuyin("個")}`;
@@ -4366,6 +4446,7 @@
                     ? `${renderZhuyin("數數看還剩下幾個？")}`
                     : `${renderZhuyin("正在劃斜線扣除...")}`;
             }
+            refreshSubStage1Cards();
         }
 
         function runSubAutoCountTotalDemo() {
@@ -4384,7 +4465,7 @@
                 if (minusBtn) {
                     minusBtn.classList.remove("slashed-done");
                     minusBtn.classList.add("pulse-ready");
-                    minusBtn.innerHTML = `<div class="minus-math-line">－ ${appState.sub}</div>`;
+                    minusBtn.innerHTML = `<div class="minus-math-line">－ ${subNumText()}</div>`;
                 }
                 document.getElementById("btnReplaySlash").classList.add("hidden");
                 updateSubTopStatusLabels();
@@ -4409,12 +4490,12 @@
             const isSlashed = subSlashDone();
             return `
                 <div class="sub-equation-row">
-                    <div class="minuend-card">
-                        <span>${appState.total}</span>
+                    <div class="minuend-card ${subTotalKnown() ? "" : "hidden-num"}">
+                        <span>${subTotalKnown() ? appState.total : "？"}</span>
                     </div>
 
                     <button type="button" class="minus-trigger-btn ${isSlashed ? "slashed-done" : "pulse-ready"}" id="minusTriggerBtn">
-                        <div class="minus-math-line">－ ${appState.sub}</div>
+                        <div class="minus-math-line">－ ${subNumText()}</div>
                     </button>
 
                     <span class="eq-symbol">＝</span>
@@ -4474,8 +4555,8 @@
                     helperZhuyin.innerHTML = renderZhuyin("幫我數一數");
                     instructionEl.innerHTML = renderZhuyin(getAddStoryTpl().q(appState.a, appState.b, appState.itemObj.name));
                     wbTip.innerHTML = renderZhuyin(appState.isWhiteboardMode
-                        ? "✏️ 小白板任務：對照上下位置，寫出答案！"
-                        : "👆 點一點禮物唱數，再選出正確數字！");
+                        ? "✏️ 小白板任務：先讀題、數一數，再寫出答案！"
+                        : "👆 先讀題，點一點禮物數一數，數字就會出現囉！");
 
                     arena.innerHTML = `
                         ${buildAddAlignedWorkbenchHTML(false)}
@@ -4651,6 +4732,7 @@
 
             if (appState.operation === "add") {
                 appState.isRevealed = true;
+                refreshStage1Numbers();
 
                 const ansBox = document.getElementById("addAnswerBox");
                 if (ansBox) {
@@ -4695,6 +4777,7 @@
             } else {
                 const finalizeSubReveal = () => {
                     appState.isRevealed = true;
+                    refreshStage1Numbers();
                     const ansBox = document.getElementById("subAnswerBox");
                     const ansVal = document.getElementById("subAnswerValueText");
                     if (ansBox && ansVal) {
@@ -5017,6 +5100,8 @@
 
             document.getElementById("btnShowBoards").addEventListener("click", () => {
                 audio.playBoardLiftFanfare();
+                appState.boardsShown = true;
+                refreshStage1Numbers();
                 setSantaMessage("哇！大家舉起小白板的樣子好神氣！準備揭曉答案囉！", true);
             });
 
